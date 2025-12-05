@@ -1,0 +1,1 @@
+Log transakcji: śledzenie kto, kiedy i ile kupił (przyda się do analiz i testów).
