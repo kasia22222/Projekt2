@@ -8,44 +8,58 @@ using Strategies;
 using Services;
 using Interfaces;
 
+/// <summary>
+/// Program główny symulacji rynku ekonomicznego
+/// Tworzy środowisko z kupującymi, sprzedającymi i bankiem centralnym
+/// Symuluje 300 tur z obserwowaniem inflacji i zysków sprzedawców
+/// </summary>
+
 const int Turns = 300;
 const int SellerCount = 100;
 const int BuyerCount = 500;
-const int TotalProducts = 5000;
 
+// Inicjalizacja banku centralnego z początkową inflacją 5% i podatkami 10000 zł
 var bank = new CentralBank(0.05m, 10000m);
 var purchaseManager = new PurchaseManager();
 var offerFactory = new OfferFactory();
 
+// Definiowanie faz każdej tury w porządku wykonania
+// Każda faza ma konkretne zadania w symulacji
 var phases = new List<ITurnPhase>
 {
-    new InflationUpdatePhase(),
-    new SellerPricingPhase(),
-    new SalaryPaymentPhase(30, benefit500Turn: 150),
-    new PriceUpdatePhase(),
-    new OfferPublicationPhase(offerFactory),
-    new OfferTickPhase()
+    new InflationUpdatePhase(),              // Aktualizacja inflacji przez bank centralny
+    new SellerPricingPhase(),               // Sprzedawcy dostosowują ceny na podstawie strategii
+    new SalaryPaymentPhase(30, benefit500Turn: 150), // Co 30 tur kupujący otrzymują pensję
+    new PriceUpdatePhase(),                 // Ceny produktów aktualizowane z inflacją
+    new OfferPublicationPhase(offerFactory), // Sprzedawcy publikują nowe oferty
+    new OfferTickPhase()                    // Kupujący reagują na dostępne oferty
 };
 
 var simulation = new MarketSimulation(bank, phases);
 
+// Random seed dla powtarzalności eksperymentów
 var rng = new Random(42);
 
+// Generowanie różnorodnej liczby produktów dla każdego sprzedawcy
+// Wykorzystuje rozkład potęgowy (5-100 produktów) - niektórzy sprzedawcy mają więcej ofert
 var sellerProductCounts = new List<int>();
 for (int s = 0; s < SellerCount; s++)
 {
     double u = rng.NextDouble();
-    int productCount = (int)(5 + Math.Pow(u, 2) * 95);
+    int productCount = (int)(5 + Math.Pow(u, 2) * 95); // Rozkład potęgowy
     sellerProductCounts.Add(productCount);
 }
-
-int productIndex = 0;
+// Tworzenie sprzedawców z losowymi marżami zysku (10-25%)
 for (int s = 0; s < SellerCount; s++)
 {
+    // Każdy sprzedawca ma marżę zysku między 10% a 25%
     var seller = new Seller(0.1m + (decimal)rng.NextDouble() * 0.15m);
+    // Strategia adaptacyjna: sprzedawcy dostosowują ceny na podstawie popytu
     seller.PricingStrategy = new SimpleAdaptivePricingStrategy(0.02m, 3, 0.00m, 0.5m);
 
     int productCount = sellerProductCounts[s];
+    // Każdy sprzedawca tworzy przypisaną mu liczbę produktów
+    // 20% luxury, 80% essential
     for (int p = 0; p < productCount; p++)
     {
         int globalIndex = productIndex++;
@@ -55,53 +69,55 @@ for (int s = 0; s < SellerCount; s++)
         var product = new Product($"Product_{s}_{p}", type, baseCost);
         seller.Products.Add(product);
 
-        // Register mapping for purchases
+        // Zarejestruj mapowanie produktu do sprzedawcy
         purchaseManager.RegisterProductSeller(product, seller);
 
-        // Create an initial offer for this product
+        // Stwórz początkową ofertę dla tego produktu
         int qty = rng.Next(1, 20);
         int duration = rng.Next(5, 60);
         var offer = seller.PublishOffer(product, qty, duration, offerFactory);
-        // Offers are stored in seller.Offers by PublishOffer
+        // Oferty są przechowywane w seller.Offers przez PublishOffer
     }
 
     simulation.Sellers.Add(seller);
     bank.Subscribe(seller);
 }
 
-// Create buyers
+// Trzy strategie zakupowe dostępne dla kupujących
 var strategies = new Func<IBuyingStrategy>[] {
-    () => new ConservativeStrategy(),
-    () => new AggressiveStrategy(),
-    () => new LuxuryStrategy()
+    () => new ConservativeStrategy(),  // Oszczędni - kupują tylko niezbędne
+    () => new AggressiveStrategy(),    // Agresywni - kupują pomimo inflacji
+    () => new LuxuryStrategy()         // Zainteresowani luksusem
 };
 
+// Tworzenie kupujących z różnorodnymi budżetami i strategiami
 for (int b = 0; b < BuyerCount; b++)
 {
-    // Assign budget according to a distribution
+    // Budżety od 200 zł do 20,200 zł - symuluje zmienność dochodów
+    decimal budget = Math.Round((decimal)(200 + rng.NextDouble() * 20000), 2);
     decimal budget = Math.Round((decimal)(200 + rng.NextDouble() * 20000), 2); // 200 zł - 20 200 zł
     var stratFactory = strategies[rng.Next(strategies.Length)];
     var buyer = new Buyer(budget, stratFactory(), purchaseManager);
 
-    // Needs: probability 70% essential, 30% luxury
+    // Potrzeby: 70% szans na potrzeby podstawowe, 30% na luksus
     if (rng.NextDouble() < 0.7) buyer.Needs.Add(ProductType.Essential);
     if (rng.NextDouble() < 0.3) buyer.Needs.Add(ProductType.Luxury);
 
-    // Monthly income proportional to budget
+    // Roczne dochody proporcjonalne do budżetu - simutuje realny wzór dochodów
     buyer.MonthlyIncome = Math.Round(budget * (decimal)(0.6 + rng.NextDouble() * 1.4), 2);
 
     simulation.Buyers.Add(buyer);
-    bank.Subscribe(buyer);
+    bank.Subscribe(buyer);  // Kupujący obserwuje zmiany inflacji
 }
 
-// Clear any existing transaction log
+// Czyszczenie dziennika transakcji przed symulacją
 Services.TransactionLog.Clear();
 
 var inflationHistory = new List<(int Turn, decimal Inflation)>();
 var profitHistory = new List<(int Turn, decimal TotalProfit)>();
 var transactionHistory = new List<(int Turn, int TxCount)>();
 
-Console.WriteLine($"Starting simulation: {Turns} turns, {SellerCount} sellers (varied sizes), {BuyerCount} buyers.");
+Console.WriteLine($"Starting simulation: {Turns} turns, {SellerCount} sellers, {BuyerCount} buyers.");
 Console.WriteLine($"500+ benefit will be introduced at turn 150 (middle).\n");
 
 // Run simulation with per-turn logging
@@ -130,15 +146,15 @@ for (int turn = 1; turn <= Turns; turn++)
 
 Console.WriteLine("\nSimulation completed.\n");
 
-// Inflation history summary
-Console.WriteLine("Inflation History (samples incl. pandemic 50,70,80):");
+// Podsumowanie historii inflacji
+Console.WriteLine("Historia inflacji (próbki m.in. pandemia 50,70,80):");
 foreach (var (turn, inf) in inflationHistory.Where(x => x.Turn % 30 == 0 || x.Turn == 1 || x.Turn == 50 || x.Turn == 70 || x.Turn == 80 || x.Turn == 150 || x.Turn == 151))
 {
     Console.WriteLine($"  Turn {turn}: {inf:P2}");
 }
 Console.WriteLine();
 
-// Explicit inflation values for requested turns
+// Jawne wartości inflacji dla wymaganych tur
 var requestedInflationTurns = new[] { 50, 60, 70, 80 };
 Console.WriteLine("Inflation at specific turns (50, 60, 70, 80):");
 foreach (var t in requestedInflationTurns)
@@ -148,12 +164,12 @@ foreach (var t in requestedInflationTurns)
 }
 Console.WriteLine();
 
-// Transaction samples from different time periods
+// Próbki transakcji z różnych okresów czasowych
 var allTx = Services.TransactionLog.All();
 Console.WriteLine($"Total transactions recorded: {allTx.Count}");
 Console.WriteLine();
 
-// Show samples from key turns across timeline
+// Pokaż próbki z kluczowych tur na osi czasu
 var sampleTurns = new[] { 1, 30, 60, 70, 90, 150, 154, 180, 240, 300 };
 foreach (var sampleTurn in sampleTurns)
 {
@@ -175,8 +191,8 @@ foreach (var sampleTurn in sampleTurns)
 }
 Console.WriteLine();
 
-// Show progression over time
-Console.WriteLine("Profit progression:");
+// Pokaż progresję w czasie
+Console.WriteLine("Progresja zysków:");
 foreach (var (turn, profit) in profitHistory.Where(x => x.Turn % 30 == 0 || x.Turn == 1 || x.Turn == 150 || x.Turn == 154))
 {
     Console.WriteLine($"  Turn {turn}: {profit:0.00} zł");
@@ -190,7 +206,7 @@ foreach (var (turn, txCount) in transactionHistory.Where(x => x.Turn % 30 == 0 |
 }
 Console.WriteLine();
 
-// Seller profit distribution
+// Rozkład zysków sprzedawców
 var sellers = simulation.Sellers;
 decimal totalProfitSum = 0m;
 foreach (var s in sellers) totalProfitSum += s.Profit;

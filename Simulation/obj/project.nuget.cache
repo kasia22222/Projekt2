@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "UlxEp1ZRA+4=",
+  "dgSpecHash": "+A8CICU+xJg=",
   "success": true,
-  "projectFilePath": "C:\\C#\\Projekt2\\Simulation\\Projekt2.csproj",
+  "projectFilePath": "C:\\C#\\Projekt2 — kopia\\Simulation\\Projekt2.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\jaczk\\.nuget\\packages\\microsoft.codecoverage\\18.0.1\\microsoft.codecoverage.18.0.1.nupkg.sha512",
     "C:\\Users\\jaczk\\.nuget\\packages\\microsoft.net.test.sdk\\18.0.1\\microsoft.net.test.sdk.18.0.1.nupkg.sha512",

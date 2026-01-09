@@ -7,7 +7,7 @@ using Interfaces;
 public class SalaryPaymentPhase : ITurnPhase
 {
     private readonly int _daysPerMonth;
-    private readonly int _benefit500Turn; // turn when 500+ is introduced
+    private readonly int _benefit500Turn; // tura kiedy świadczenie 500+ jest wdrażane
     private readonly decimal _benefit500Amount = 500m;
     private bool _benefit500Activated = false;
 
@@ -21,16 +21,16 @@ public class SalaryPaymentPhase : ITurnPhase
     {
         if (simulation == null) return;
 
-        // Check if 500+ benefit should be introduced
+        // Sprawdzenie czy świadczenie 500+ powinno zostać wdrażane
         if (!_benefit500Activated && simulation.CurrentTurn == _benefit500Turn)
         {
             _benefit500Activated = true;
             simulation.Bank.ShockActive = true;
             simulation.Bank.ShockTurn = simulation.CurrentTurn;
-            Console.WriteLine($"\n*** Turn {simulation.CurrentTurn}: 500+ benefit introduced! ***\n");
+            Console.WriteLine($"\n*** Turn {simulation.CurrentTurn}: Świadczenie 500+ zostało wprowadzone! ***\n");
         }
 
-        // Pay monthly salaries
+        // Wypłać miesięczne pensje
         if (simulation.CurrentTurn % _daysPerMonth == 0)
         {
             foreach (var buyer in simulation.Buyers)
@@ -43,7 +43,7 @@ public class SalaryPaymentPhase : ITurnPhase
             }
         }
 
-        // Pay 500+ benefit (monthly, to ~40% of buyers with lower budgets)
+        // Wypłać świadczenie 500+ (co miesiąc, do ~40% kupujących z niższymi budżetami)
         if (_benefit500Activated && simulation.CurrentTurn % _daysPerMonth == 0)
         {
             var eligibleBuyers = simulation.Buyers

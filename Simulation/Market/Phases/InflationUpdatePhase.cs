@@ -7,16 +7,16 @@ public class InflationUpdatePhase : ITurnPhase
 {
     public void Execute(MarketSimulation simulation)
     {
-        // Update current turn in bank for shock/pandemic tracking
+        // Aktualizuj turę w banku dla śledzenia szoków i pandemii
         simulation.Bank.CurrentTurn = simulation.CurrentTurn;
 
-        // Pandemic trigger: starts at turn 50, ends at turn 80
+        // Pandemia zaczyna się w turze 50, kończy w turze 80
         if (!simulation.Bank.PandemicActive && simulation.CurrentTurn == 50)
         {
             simulation.Bank.PandemicActive = true;
             simulation.Bank.PandemicStart = simulation.CurrentTurn;
             simulation.Bank.PandemicEnd = 80;
-            Console.WriteLine($"\n*** Turn {simulation.CurrentTurn}: Pandemic starts (expected until turn 80) ***\n");
+            Console.WriteLine($"\n*** Turn {simulation.CurrentTurn}: Pandemia się zaczyna (ma się skończyć w turze 80) ***\n");
         }
 
         simulation.Bank.UpdateInflationAndTaxes(CalculateMarketTurnover(simulation));
@@ -24,8 +24,8 @@ public class InflationUpdatePhase : ITurnPhase
 
     private decimal CalculateMarketTurnover(MarketSimulation simulation)
     {
-        // Calculate turnover as the sum of transaction prices from the previous turn.
-        // This reflects actual sales volume (kwotowo) rather than accumulated seller profit.
+        // Oblicz obrót jako sumę cen transakcji z poprzedniej tury.
+        // Odzwierciedla rzeczywisty wolumen sprzedaży (w złotówkach) a nie skumulowany zysk sprzedawcy.
         decimal total = 0m;
         try
         {

@@ -9,7 +9,7 @@ public class SellerPricingPhase : ITurnPhase
 {
     public void Execute(MarketSimulation simulation)
     {
-        // For each seller, invoke their pricing strategy (if any), then reset metrics for the next turn
+        // Dla każdego sprzedawcy, wywołaj jego strategię wyceny (jeśli ma), a następnie zresetuj metryki do następnej tury
         foreach (var seller in simulation.Sellers.ToList())
         {
             try
@@ -18,10 +18,10 @@ public class SellerPricingPhase : ITurnPhase
             }
             catch
             {
-                // Keep simulation robust: ignore strategy exceptions
+                // Utrzymuj symulację niezawodną: ignoruj wyjątki strategii
             }
 
-            // Reset metrics so next turn counts fresh
+            // Zresetuj metryki aby następna tura liczyła się od świeżych wartości
             seller.ResetTurnMetrics();
         }
     }

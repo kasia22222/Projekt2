@@ -18,24 +18,24 @@ public class OfferPublicationPhase : ITurnPhase
         
         foreach (var seller in simulation.Sellers)
         {
-            // Remove expired offers from seller's list
+            // Usuń wygasłe oferty z listy sprzedawcy
             seller.Offers.RemoveAll(o => !o.IsActive);
             
-            // For each product without an active offer, create a new one
+            // Dla każdego produktu bez aktywnej oferty, stwórz nową
             foreach (var product in seller.Products)
             {
                 bool hasActiveOffer = seller.Offers.Any(o => o.Product == product && o.IsActive);
                 
                 if (!hasActiveOffer)
                 {
-                    // Create new offer with random quantity and duration
+                    // Stwórz nową ofertę z losową ilością i czasem trwania
                     int qty = rng.Next(1, 20);
                     int duration = rng.Next(5, 60);
                     var newOffer = seller.PublishOffer(product, qty, duration, _offerFactory);
                 }
             }
             
-            // Ensure all active seller offers are in simulation's active offers list
+            // Upewnij się że wszystkie aktywne oferty sprzedawcy są na liście symulacji
             foreach (var offer in seller.Offers)
             {
                 if (offer.IsActive && !simulation.ActiveOffers.Contains(offer))

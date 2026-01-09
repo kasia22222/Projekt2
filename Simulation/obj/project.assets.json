@@ -1230,11 +1230,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\C#\\Projekt2\\Simulation\\Projekt2.csproj",
+      "projectUniqueName": "C:\\C#\\Projekt2 — kopia\\Simulation\\Projekt2.csproj",
       "projectName": "Projekt2",
-      "projectPath": "C:\\C#\\Projekt2\\Simulation\\Projekt2.csproj",
+      "projectPath": "C:\\C#\\Projekt2 — kopia\\Simulation\\Projekt2.csproj",
       "packagesPath": "C:\\Users\\jaczk\\.nuget\\packages\\",
-      "outputPath": "C:\\C#\\Projekt2\\Simulation\\obj\\",
+      "outputPath": "C:\\C#\\Projekt2 — kopia\\Simulation\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\jaczk\\AppData\\Roaming\\NuGet\\NuGet.Config"

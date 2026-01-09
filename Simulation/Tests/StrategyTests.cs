@@ -15,7 +15,7 @@ public class StrategyTests
         buyer.Needs.Add(ProductType.Luxury);
         var product = new Product("Radio", ProductType.Luxury, 40m) { CurrentPrice = 70m };
 
-        // Agresywny klient kupi jeśli stać go i inflacja nie jest bardzo wysoka:
+        // Agresywny kupujący kupi jeśli stać go i inflacja nie jest bardzo wysoka:
         bool shouldBuy = buyer.Strategy.ShouldBuy(product, product.CurrentPrice, 0.19m, buyer.Budget, buyer.Needs);
         Assert.True(shouldBuy);
     }

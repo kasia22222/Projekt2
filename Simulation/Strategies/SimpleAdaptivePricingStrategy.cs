@@ -4,10 +4,10 @@ using Entities;
 using Interfaces;
 using Market;
 
-// A small, conservative adaptive pricing strategy:
-// - If the seller sold more than `increaseThreshold` units last turn, raise margin by `step`.
-// - If the seller had no sales and had unsold offers last turn, reduce margin by `step`.
-// This keeps adjustments small and bounded.
+// Mała, konserwatywna strategia adaptacyjnej wyceny:
+// - Jeśli sprzedawca sprzedał więcej niż `increaseThreshold` jednostek w ostatniej turze, zwiększ marżę o `step`.
+// - Jeśli sprzedawca nic nie sprzedał ale miał nierozprzedane oferty, zmniejsz marżę o `step`.
+// To utrzymuje korekty małe i ograniczone.
 public class SimpleAdaptivePricingStrategy : ISellerPricingStrategy
 {
     private readonly decimal _step;
@@ -27,20 +27,20 @@ public class SimpleAdaptivePricingStrategy : ISellerPricingStrategy
     {
         if (seller == null) return;
 
-        // Increase margin when sales are strong
+        // Zwiększ marżę gdy sprzedaż jest wysoka
         if (seller.SalesLastTurn >= _increaseThreshold)
         {
             seller.ProfitMargin = Math.Min(_maxMargin, seller.ProfitMargin + _step);
             return;
         }
 
-        // Decrease margin when there were no sales but unsold offers
+        // Zmniejsz marżę gdy nie było sprzedaży ale były nierozprzedane oferty
         if (seller.SalesLastTurn == 0 && seller.UnsoldOffersLastTurn > 0)
         {
             seller.ProfitMargin = Math.Max(_minMargin, seller.ProfitMargin - _step);
             return;
         }
 
-        // Otherwise, leave margin unchanged
+        // W przeciwnym razie pozostaw marżę bez zmian
     }
 }

@@ -7,7 +7,7 @@ public class OfferTickPhase : ITurnPhase
 {
     public void Execute(MarketSimulation simulation)
     {
-        // Iterate over a copy to allow removal
+        // Iteruj po kopii aby umożliwić usunięcie
         foreach (var offer in simulation.ActiveOffers.ToList())
         {
             if (!offer.IsActive)
@@ -16,24 +16,24 @@ public class OfferTickPhase : ITurnPhase
                 continue;
             }
 
-            // Mark the offer as published this turn (for logging) and notify buyers
+            // Oznacz ofertę jako opublikowaną w tej turze (dla logowania) i powiadom kupujących
             offer.PublishTurn = simulation.CurrentTurn;
             foreach (var buyer in simulation.Buyers)
             {
                 offer.Subscribe(buyer);
             }
-            // Ensure the offer price reflects the product's current market price
+            // Upewnij się że cena oferty odzwierciedla aktualną cenę rynkową produktu
             offer.Price = offer.Product.CurrentPrice;
             offer.Publish();
 
-            // After publishing, tick the offer's remaining duration
+            // Po publikacji, zmniejsz pozostały czas trwania oferty
             bool stillActive = offer.Tick();
             if (!stillActive || offer.Quantity <= 0)
             {
-                // If this offer expired with remaining quantity, mark it as unsold for its seller
+                // Jeśli ta oferta wygasła z pozostałą ilością, oznacz ją jako nierozprzedaną dla sprzedawcy
                 if (offer.Quantity > 0)
                 {
-                    // find owner seller (the seller that contains this offer in its Offers collection)
+                    // Znajdź sprzedawcę właściciela (sprzedawcę który ma tę ofertę w Offers)
                     var owner = simulation.Sellers.FirstOrDefault(s => s.Offers.Contains(offer));
                     if (owner != null)
                     {

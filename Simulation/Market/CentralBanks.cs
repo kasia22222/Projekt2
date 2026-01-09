@@ -3,10 +3,14 @@ namespace Market;
 using System;
 using System.Collections.Generic;
 
+/// <summary>
+/// Zawiera dane o inflacji i podatkach publikowane każdej tury
+/// Obserwatorzy (kupujący, sprzedawcy) otrzymują te dane
+/// </summary>
 public class InflationData
 {
-    public decimal Inflation { get; set; }
-    public decimal Taxes { get; set; }
+    public decimal Inflation { get; set; }     // Inflacja (np. 0.05 = 5%)
+    public decimal Taxes { get; set; }         // Podatki w złotówkach
 
     public InflationData(decimal inflation, decimal taxes)
     {
@@ -15,6 +19,14 @@ public class InflationData
     }
 }
 
+/// <summary>
+/// Bank Centralny - symuluje instytucję monetarną.
+/// - Zarządza inflacją i próbuje utrzymać ją na poziomie 5%
+/// - Może symulować szoki (np. nagle wzrost cen)
+/// - Może symulować pandemie (spadek działalności)
+/// - Informuje kupujących i sprzedawców o zmianach (Observer Pattern)
+/// Inflacja wpływa na ceny, podatki i decyzje kupowych
+/// </summary>
 public class CentralBank : IObservable<InflationData>
 {
     private readonly List<IObserver<InflationData>> observers = new List<IObserver<InflationData>>();
@@ -22,11 +34,11 @@ public class CentralBank : IObservable<InflationData>
     public decimal Taxes { get; private set; }
     private decimal _targetTaxRevenue;
     private decimal _lastTurnover = 0m;
-    private decimal _baselineInflation = 0.05m; // target stable 5%
+    private decimal _baselineInflation = 0.05m; // Docelowa stabilna inflacja: 5%
     private Random _rng = new Random();
-    public bool ShockActive { get; set; } = false;
-    public int ShockTurn { get; set; } = 0; // turn when shock started
-    public bool PandemicActive { get; set; } = false;
+    public bool ShockActive { get; set; } = false; // Czy trwa szok ekonomiczny?
+    public int ShockTurn { get; set; } = 0;        // Tura gdy szok się zaczął
+    public bool PandemicActive { get; set; } = false; // Czy trwa pandemia?
     public int PandemicStart { get; set; } = 0;
     public int PandemicEnd { get; set; } = 0;
     public int CurrentTurn { get; set; } = 0;
@@ -38,6 +50,9 @@ public class CentralBank : IObservable<InflationData>
         _targetTaxRevenue = initialTaxes;
     }
 
+    /// <summary>
+    /// Obserwator Pattern - pozwala kupującym i sprzedawcom subskrybować aktualizacje inflacji
+    /// </summary>
     public IDisposable Subscribe(IObserver<InflationData> observer)
     {
         if (!observers.Contains(observer))
@@ -45,31 +60,40 @@ public class CentralBank : IObservable<InflationData>
         return new Unsubscriber<InflationData>(observers, observer);
     }
 
+    /// <summary>
+    /// Główna logika aktualizacji inflacji i podatków
+    /// 
+    /// Normalnie: Utrzymuj inflację na ~5%
+    /// Pandemia: Inflacja spada do ~4.25% (zmniejszona aktywność)
+    /// Szok: Inflacja skacze do 7.5%, potem powoli wraca do 5%
+    /// 
+    /// Dodawane są małe losowe fluktuacje by symulacja była bardziej realistyczna
+    /// </summary>
     public void UpdateInflationAndTaxes(decimal marketTurnover)
     {
-        // Stable inflation system: baseline ~5%
-        // Pandemic (turn 50-80): sharp drop
-        // 500+ shock: spike then decay (handled after pandemic block)
+        // System stabilnej inflacji: baseline ~5%
+        // Pandemia (gdy aktywna): spadek do 85% baseline'u
+        // Szok (gdy aktywny): skok do 150%, potem powolny spadek
 
-        decimal targetInflation = _baselineInflation; // normally 5%
+        decimal targetInflation = _baselineInflation; // Normalna: 5%
 
-        // Pandemic has priority (sharp drop then recovery after end)
+        // Pandemia ma priorytet - symuluje redukcję działalności gospodarczej
         if (PandemicActive)
         {
             int turnsSincePandemicStart = CurrentTurn - PandemicStart;
             if (turnsSincePandemicStart <= 3)
             {
-                // Rapid drop over first 3 turns by 15% (85% of baseline)
-                decimal dropFactor = 1.0m - 0.15m * (turnsSincePandemicStart / 3m); // 1.0 → 0.85
+                // Szybki spadek przez pierwsze 3 tury: 100% → 85% baseline'u
+                decimal dropFactor = 1.0m - 0.15m * (turnsSincePandemicStart / 3m);
                 targetInflation = _baselineInflation * dropFactor;
             }
             else
             {
-                // Stay at 85% of baseline during pandemic (~4.25% if baseline is 5%)
+                // Pozostań na 85% baseline'u podczas trwania pandemii (~4.25% jeśli baseline = 5%)
                 targetInflation = _baselineInflation * 0.85m;
             }
 
-            // Auto-disable after end
+            // Automatycznie wyłącz po upływie czasu
             if (CurrentTurn >= PandemicEnd)
             {
                 PandemicActive = false;
@@ -79,37 +103,36 @@ public class CentralBank : IObservable<InflationData>
         {
             int turnsSinceShock = CurrentTurn - ShockTurn;
 
-            // Fast spike: first 4 turns see rapid increase to peak
-            // Then fast decay back to baseline over next 30 turns
+            // Szok: szybki skok następnie szybka dekompozycja
             if (turnsSinceShock <= 4)
             {
-                // Rapid spike phase (0-4 days): 1.0 → 1.5
+                // Faza szybkiego skoku (0-4 tury): 100% → 150% baseline'u (5% → 7.5%)
                 decimal spikeMultiplier = 1.0m + (0.5m * turnsSinceShock / 4m);
                 targetInflation = _baselineInflation * spikeMultiplier;
             }
             else if (turnsSinceShock <= 34)
             {
-                // Fast decay phase (4-34 days): return to baseline
-                decimal decayProgress = (turnsSinceShock - 4m) / 30m; // 0→1 over 30 turns
+                // Faza powolnej dekompozycji (4-34 tury): powrót do baseline'u
+                decimal decayProgress = (turnsSinceShock - 4m) / 30m; // 0→1 przez 30 tur
                 decimal currentBoost = 0.5m * (1m - decayProgress); // 0.5→0
                 targetInflation = _baselineInflation * (1.0m + currentBoost);
             }
             else
             {
-                // Fully stabilized back to baseline after 34 turns
+                // Pełnie ustabilizowana po 34 turach
                 targetInflation = _baselineInflation;
-                ShockActive = false; // deactivate shock tracking
+                ShockActive = false;
             }
         }
 
-        // Add small random daily fluctuations (±0.001 = ±0.1 percentage point)
+        // Dodaj małe losowe fluktuacje dzienne (±0.1 punktu procentowego)
         decimal dailyNoise = (decimal)(_rng.NextDouble() * 0.002 - 0.001);
 
-        // Faster convergence toward target with noise
-        decimal alpha = 0.25m; // increased responsiveness for faster reaction
+        // Szybka konwergencja do celu z szumem - pozwala na szybką adaptację
+        decimal alpha = 0.25m; // 25% ruchu w kierunku celu
         decimal delta = (targetInflation - Inflation) * alpha + dailyNoise;
 
-        // Allow larger daily changes for faster shock response (max 0.008 per day)
+        // Ogranicz dzienne zmiany (max 0.8 punktu procentowego na turę)
         decimal maxDailyDelta = 0.008m;
         if (delta > maxDailyDelta) delta = maxDailyDelta;
         if (delta < -maxDailyDelta) delta = -maxDailyDelta;
@@ -118,17 +141,20 @@ public class CentralBank : IObservable<InflationData>
         
         _lastTurnover = marketTurnover;
 
-        // Compute tax revenue as Inflation * marketTurnover (kwotowo)
+        // Oblicz przychody podatkowe: Inflacja × obrót rynkowy
         decimal taxRevenue = Inflation * marketTurnover;
 
-        // Apply mild smoothing/clamping so Taxes doesn't swing unrealistically
-        decimal maxAllowed = _targetTaxRevenue * 3.0m; // allow some overshoot but bounded
+        // Zastosuj łagodne ograniczenie aby podatki nie skoczyły nierealistycznie
+        decimal maxAllowed = _targetTaxRevenue * 3.0m; // Pozwól na 3x przeskok ale ograniczony
         Taxes = Math.Max(0m, Math.Min(taxRevenue, maxAllowed));
 
-        // Notify observers with current inflation and computed tax revenue (kwota)
+        // Powiadom obserwatorów o zmianach inflacji i podatków
         NotifyObservers();
     }
 
+    /// <summary>
+    /// Powiadom wszystkich obserwatorów (kupujący, sprzedawcy) o zmianach
+    /// </summary>
     private void NotifyObservers()
     {
         var data = new InflationData(Inflation, Taxes);
@@ -139,7 +165,9 @@ public class CentralBank : IObservable<InflationData>
     }
 }
 
-// Generic unsubscriber pattern
+/// <summary>
+/// Generyczny pattern Unsubscriber - odpofscybuj obserwatora
+/// </summary>
 public class Unsubscriber<T> : IDisposable
 {
     private readonly List<IObserver<T>> _observers;
